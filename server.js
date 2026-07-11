@@ -1,11 +1,17 @@
 const express = require("express")
 const app = express()
 const port = 3000
+const cors = require("cors")
 const moviesRouter = require("./routers/movieRouters.js")
 const logRequest = require("./middleware/logRequest.js")
 const serverError = require("./middleware/serverError.js")
 const notFound = require("./middleware/notFound.js")
 
+	
+// middleware per il CORS
+app.use(cors({ 
+  origin: process.env.ORIGIN || 'http://localhost:5173' 
+})); 
 
 //register static asset
 app.use(express.static("public"))

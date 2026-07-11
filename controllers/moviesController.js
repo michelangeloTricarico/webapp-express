@@ -2,12 +2,31 @@ const connection = require('../database/connection')
  
 
 function index(req, res) {
-    const sql = 'SELECT * FROM movies';
-    connection.query(sql, (err, results) => {
-      if (err) return res.status(500).json({ error: 'Database query failed' });
-      results.map((movie) => {movie.image = `http://localhost:3000/imgs/${movie.image}`})
-      res.json(results);
+  const sql = 'SELECT * FROM movies';
+
+  connection.query(sql, (err, results) => {
+    if (err) return res.status(500).json({ error: 'Database query failed' });
+
+    const moviePromises = results.map((movie) => {
+      return new Promise((resolve, reject) => {
+        const reviewSql = 'SELECT * FROM reviews WHERE reviews.movie_id = ?';
+
+        connection.query(reviewSql, [movie.id], (reviewErr, reviews) => {
+          if (reviewErr) return reject(reviewErr);
+
+          const totalVotes = reviews.reduce((sum, review) => sum + Number(review.vote || 0), 0);
+          const vote = reviews.length ? Number((totalVotes / reviews.length).toFixed(1)) : 0;
+
+          movie.image = `http://localhost:3000/imgs/${movie.image}`;
+          resolve({ ...movie, vote, reviews });
+        });
+      });
     });
+
+    Promise.all(moviePromises)
+      .then((moviesWithVotes) => res.json(moviesWithVotes))
+      .catch(() => res.status(500).json({ error: 'Database query failed' }));
+  });
 }
  
 function show(req, res) {
@@ -28,7 +47,11 @@ function show(req, res) {
 
     connection.query(reviewSql, [id], (err, reviews) => {
       if (err) return res.status(500).json({ error: 'Database query failed' });
-      res.json({ ...movie, reviews });
+
+      const totalVotes = reviews.reduce((sum, review) => sum + Number(review.vote || 0), 0);
+      const vote = reviews.length ? Number((totalVotes / reviews.length).toFixed(1)) : 0;
+
+      res.json({ ...movie, vote, reviews });
     });
   });
 }

@@ -90,4 +90,16 @@ function updateReview(req, res) {
   });
 }
 
-module.exports = { index, show, createReview, updateReview }
+function deleteReview(req, res) {
+  const reviewId = req.params.reviewId;
+  const sql = 'DELETE FROM reviews WHERE id = ?';
+
+  connection.query(sql, [reviewId], (err, result) => {
+    if (err) return res.status(500).json({ error: 'Database query failed' });
+    if (result.affectedRows === 0) return res.status(404).json({ error: 'Review not found' });
+
+    res.status(204).send();
+  });
+}
+
+module.exports = { index, show, createReview, updateReview, deleteReview }

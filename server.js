@@ -30,5 +30,5 @@ app.get("/",(req,res)=>{
 
 app.use("/movies",moviesRouter)
 
-app.use(serverError)
 app.use(notFound)
+app.use(serverError)

@@ -55,5 +55,39 @@ function show(req, res) {
     });
   });
 }
+ 
+function createReview(req, res) {
+  const movieId = req.params.id;
+  const { name, vote, text, created_at } = req.body;
 
-module.exports = { index, show}
+  if (!name || !text || !vote || !created_at) {
+    return res.status(400).json({ error: 'name, vote, text and created_at are required' });
+  }
+
+  const sql = 'INSERT INTO reviews (movie_id, name, vote, text, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)';
+  const updatedAt = created_at;
+
+  connection.query(sql, [movieId, name, vote, text, created_at, updatedAt], (err, result) => {
+    if (err) return res.status(500).json({ error: 'Database query failed' });
+    res.status(201).json({ id: result.insertId, movie_id: Number(movieId), name, vote, text, created_at, updated_at: updatedAt });
+  });
+}
+
+function updateReview(req, res) {
+  const reviewId = req.params.reviewId;
+  const { vote, text, updated_at } = req.body;
+
+  if (!vote || !text || !updated_at) {
+    return res.status(400).json({ error: 'vote, text and updated_at are required' });
+  }
+
+  const sql = 'UPDATE reviews SET vote = ?, text = ?, updated_at = ? WHERE id = ?';
+
+  connection.query(sql, [vote, text, updated_at, reviewId], (err) => {
+    if (err) return res.status(500).json({ error: 'Database query failed' });
+
+    res.json({ id: Number(reviewId), vote, text, updated_at });
+  });
+}
+
+module.exports = { index, show, createReview, updateReview }

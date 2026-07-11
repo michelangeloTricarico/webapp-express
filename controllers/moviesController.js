@@ -11,17 +11,21 @@ function index(req, res) {
 }
  
 function show(req, res) {
-  const id = req.params.id
-  const sql = 'SELECT * FROM reviews WHERE id = ?';
+  const id = req.params.id;
+  const movieSql = 'SELECT * FROM movies WHERE id = ?';
   const reviewSql = `
     SELECT *
     FROM reviews
     WHERE reviews.movie_id = ?
   `;
-  connection.query(sql, [id], (err, results) => {
+
+  connection.query(movieSql, [id], (err, movieResults) => {
     if (err) return res.status(500).json({ error: 'Database query failed' });
-    if (results.length === 0) return res.status(404).json({ error: 'Post not found' });
-    const movie = results[0];
+    if (movieResults.length === 0) return res.status(404).json({ error: 'Post not found' });
+
+    const movie = movieResults[0];
+    movie.image = `http://localhost:3000/imgs/${movie.image}`;
+
     connection.query(reviewSql, [id], (err, reviews) => {
       if (err) return res.status(500).json({ error: 'Database query failed' });
       res.json({ ...movie, reviews });
